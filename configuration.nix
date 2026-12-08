@@ -1,4 +1,4 @@
-# Edit this configuration file to define what should be installed on
+	# Edit this configuration file to define what should be installed on
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
@@ -18,6 +18,9 @@
   networking.hostName = "askeladd"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
+  networking.extraHosts = ''
+    127.0.0.1 m1 m2 m3
+  '';
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
@@ -26,6 +29,10 @@
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
  
+  services.mysql = {
+    enable = true;
+    package = pkgs.mysql84;
+  };
   # Enable networking
   networking.networkmanager.enable = true;
 
@@ -96,15 +103,35 @@
 
   # Install firefox.
   programs.firefox.enable = true;
+  # Run AppImages directly
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
 
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
-  virtualisation.docker.enable = true;
+  virtualisation.docker = {
+	enable = true;
+	package = pkgs.docker_29;
+  };
   virtualisation.podman.enable = true;
   services.prometheus.enable = true;
+
+  # Make libstdc++ (and other common libs) visible to foreign binaries
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      stdenv.cc.cc.lib zlib openssl glib nss nspr
+      dbus atk at-spi2-atk cups libdrm expat libxkbcommon
+      xorg.libX11 xorg.libXcomposite xorg.libXdamage
+      xorg.libXext xorg.libXfixes xorg.libXrandr xorg.libxcb
+      mesa libgbm pango cairo alsa-lib
+    ];
+  };
   
   environment.systemPackages = with pkgs; [
    # vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
@@ -117,15 +144,18 @@
     jq
     ripgrep
     fd
+    zed-editor
+    gh
+    zip
 
-   # Core
+    # Core
     gcc
     gdb
     cmake
     meson
     ninja
     pkg-config
-
+    conda
     # C / C++ libs
     glibc
     glibc.dev
@@ -137,6 +167,10 @@
 
    # Python
     python312
+    (python312.withPackages (ps: with ps; [
+        ipykernel
+	notebook
+    ]))
     python312Packages.pip
     python312Packages.virtualenv
 
@@ -149,10 +183,11 @@
 
    # Go
     go
-
+    google-chrome
    # IDE
     vscode
     code-cursor
+    claude-code
    #other apps
     kdePackages.neochat
     brave
@@ -162,14 +197,17 @@
     kubectl
    # Docker / containers
     docker-compose
-   
+    vlc   
     # Kubernetes
     kubectl
     kind
     minikube
     podman
+    openssl
     helm
-  ];
+    mysql-workbench
+    slack 
+ ];
   # Allow Matrix E2EE dependency (required for NeoChat)
   nixpkgs.config.permittedInsecurePackages = [
     "olm-3.2.16"
@@ -203,3 +241,4 @@
   system.stateVersion = "25.11"; # Did you read the comment?
 
 }
+
